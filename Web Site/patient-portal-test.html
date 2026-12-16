@@ -21,7 +21,7 @@
 </main>
 <script>
 'use strict';
-const API_URL='https://script.google.com/macros/s/AKfycbyaQi0ot_VK9x2dYXnfJGkBB8nDfBIQxhoKH4tGEG7TKolrlELAHnw-LWJUIReI5WdlRA/exec';
+const API_URL='https://script.google.com/macros/s/AKfycbyFi5PXNAExANIhgNPVQe2kaEKC42WBgQ2BRc7vqcRiq7VshhL6OSY48_1oWAZDiA4n1g/exec';
 // حفاظتی حالت: اس کو true صرف الگ ٹیسٹ مکمل ہونے اور واضح اجازت کے بعد کریں۔
 const LIVE_SUBMISSION_ENABLED=false;
 const CLINIC_WHATSAPP='923464650638';
@@ -85,12 +85,28 @@ function calculateRanking(){
  return {ranked,matchedRows,matchedSymptoms,originalTexts:patientTexts};
 }
 async function fetchJson(url){const response=await fetch(url,{method:'GET',cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);const raw=await response.text();try{return JSON.parse(raw);}catch(_){throw new Error('API نے JSON کے بجائے غیر متوقع جواب دیا۔');}}
+let backendError='';
 async function loadBackendData(){
  try{
-  const [d,m]=await Promise.all([fetchJson(API_URL+'?action=getDiseases'),fetchJson(API_URL+'?action=getMaster')]);
-  if(!d||typeof d!=='object'||!Array.isArray(m))throw new Error('API ڈیٹا کی ساخت درست نہیں۔');
-  diseasesData=d;masterData=m;dataReady=true;
- }catch(e){dataReady=false;console.error('Backend loading failed:',e);}
+  // Doctor1.html والا موجودہ Apps Script endpoint؛ ایک ہی Master_DB درخواست۔
+  const m=await fetchJson(API_URL+'?action=getMaster');
+  if(!Array.isArray(m)||m.length===0)throw new Error('Master_DB خالی ہے یا API نے متوقع فہرست واپس نہیں کی۔');
+  masterData=m;
+  diseasesData={};
+  for(const row of masterData){
+   const part=String(row.Parts||'').trim();
+   const disease=String(row.Diseas||'').trim();
+   if(!part||!disease)continue;
+   if(!Array.isArray(diseasesData[part]))diseasesData[part]=[];
+   if(!diseasesData[part].includes(disease))diseasesData[part].push(disease);
+  }
+  dataReady=true;
+  backendError='';
+ }catch(e){
+  dataReady=false;
+  backendError=e&&e.message?e.message:String(e);
+  console.error('Backend loading failed:',e);
+ }
 }
 async function getFreshPatientID(){const data=await fetchJson(API_URL+'?action=getPatientID');if(!data||!data.id)throw new Error('Patient ID حاصل نہیں ہو سکی۔');return data.id;}
 function buildSavePayload(result){
@@ -117,7 +133,13 @@ function renderResult(result){
  else{box.innerHTML=`<h3>فی الحال کوئی ریمیڈی رینک نہیں ہو سکی</h3><p>درج کردہ معلومات سے Master_DB میں واضح مطابقت نہیں ملی۔ مزید رہنمائی کے لیے کلینک سے رابطہ کریں۔</p><div style="text-align:center"><a class="wa-link" target="_blank" rel="noopener" href="https://wa.me/${CLINIC_WHATSAPP}?text=${encodeURIComponent('السلام علیکم، میں نے مریض پورٹل پر اپنی علامات درج کی ہیں۔ مزید رہنمائی درکار ہے۔')}">WhatsApp پر رابطہ کریں</a></div>`;}
  const note=document.createElement('div');note.className='small-note';note.textContent=LIVE_SUBMISSION_ENABLED?'معلومات محفوظ کرنے کا عمل مکمل ہوا۔':'ٹیسٹ موڈ: نتیجہ دکھایا گیا ہے، مگر معلومات Google Sheet میں محفوظ نہیں ہوئیں۔';box.appendChild(note);box.scrollIntoView({behavior:'smooth',block:'center'});
 }
-async function init(){showStatus('بیماریوں اور علامات کا ڈیٹا لوڈ ہو رہا ہے...','info');await loadBackendData();const s=$('statusMessage');if(s)s.remove();if(!dataReady)showStatus('Google Script سے ڈیٹا لوڈ نہیں ہو سکا۔ انٹرنیٹ یا API کی دستیابی چیک کریں۔','error');else showStatus(`ڈیٹا لوڈ ہو گیا۔ Master_DB کے ${masterData.length.toLocaleString('en-US')} ریکارڈ دستیاب ہیں۔`,'success');}
+async function init(){
+ showStatus('Master_DB سے بیماریوں اور علامات کا ڈیٹا لوڈ ہو رہا ہے...','info');
+ await loadBackendData();
+ const s=$('statusMessage');if(s)s.remove();
+ if(!dataReady)showStatus('ڈیٹا لوڈ نہیں ہو سکا۔ وجہ: '+backendError,'error');
+ else showStatus(`ڈیٹا لوڈ ہو گیا۔ Master_DB کے ${masterData.length.toLocaleString('en-US')} ریکارڈ دستیاب ہیں۔`,'success');
+}
 render();init();
 </script>
 </body></html>
