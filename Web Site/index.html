@@ -86,7 +86,7 @@ const groups=[
  {title:'پیشاب، مردانہ و زنانہ نظام',description:'پیشاب اور تولیدی نظام سے متعلق علامات',parts:['نظام بول','مردانہ','زنانہ']},
  {title:'جسم، جلد، ہڈیاں اور عمومی علامات',description:'جلد، حرکت اور عمومی جسمانی علامات',parts:['جلد','حرکت کا نظام','ہاتھ پاوں کے اعضا','عمومی']}
 ];
-let step=0,gender='',diseasesData={},masterData=[],patientID='',dataReady=false;
+let step=0,gender='',diseasesData={},masterData=[],patientID='',dataReady=false,globalDiseaseQuery='';
 let patientInfo={name:'',age:'',mobile:'',weight:''};
 const selectedDiseases=new Set();
 const selectedPairs=new Map(); // ہر منتخب Disease کو اس کے اصل Parts کے ساتھ محفوظ رکھتا ہے۔
@@ -106,7 +106,8 @@ function render(){
   const ix=step-1,g=groups[ix];let availableParts=[...g.parts];
   if(ix===5){Object.keys(diseasesData).forEach(p=>{if(!groups.slice(0,5).some(x=>x.parts.includes(p))&&!availableParts.includes(p))availableParts.push(p);});}
   let cards='';availableParts.forEach((part,pi)=>{const arr=Array.isArray(diseasesData[part])?diseasesData[part]:[];cards+=`<div class="category"><div class="category-head"><div class="num">${pi+1}</div><div><h3>${esc(part)}</h3><p>${arr.length?`${arr.length} دستیاب اندراجات`:'اس حصے میں فی الحال کوئی درج شدہ بیماری موجود نہیں'}</p></div></div><div class="taglist" data-part="${esc(part)}">${arr.map(d=>`<button type="button" class="tag ${isPairSelected(part,d)?'on':''}" data-disease="${esc(d)}" data-part="${esc(part)}" onclick="toggleDisease(this)">${esc(d)}</button>`).join('')}</div></div>`;});
-  content.innerHTML=`<div class="eyebrow">SYMPTOMS · ${step} / 6</div><h2 class="step-title">${g.title}</h2><p class="hint">${g.description}۔ موجودہ بیماری/شکایت منتخب کریں یا اپنی علامت نیچے خود لکھیں۔ یہ مرحلہ اختیاری ہے۔</p><input class="search" id="tagSearch" placeholder="اس حصے میں بیماری تلاش کریں..." oninput="filterTags(this.value)"><div id="categoryList">${cards}</div><div class="category"><h3>اپنی علامات اپنے الفاظ میں لکھیں</h3><p>ایک وقت میں ایک علامت لکھ کر شامل کریں۔ آپ ایک سے زیادہ علامات درج کر سکتے ہیں۔</p><div class="custom"><input id="customInput" placeholder="مثلاً سر میں دائیں طرف درد ہوتا ہے"><button class="add" onclick="addCustom()">شامل کریں +</button></div><div class="added">${customSymptoms[ix].map((v,i)=>`<span class="added-item">${esc(v)} <button class="remove" aria-label="حذف کریں" onclick="removeCustom(${ix},${i})">×</button></span>`).join('')}</div></div><div class="notice">آپ یہ حصہ خالی چھوڑ کر بھی آگے جا سکتے ہیں۔ تمام چھ حصوں میں مجموعی طور پر زیادہ سے زیادہ 19 بیماریاں منتخب کی جا سکتی ہیں۔</div>${nav()}`;
+  content.innerHTML=`<div class="eyebrow">SYMPTOMS · ${step} / 6</div><h2 class="step-title">${g.title}</h2><p class="hint">${g.description}۔ موجودہ فہرست سے بیماری منتخب کریں، یا پورے ڈیٹابیس میں اپنی شکایت تلاش کریں۔ یہ مرحلہ اختیاری ہے۔</p><div class="category"><h3>تمام بیماریوں میں آزادانہ تلاش</h3><p>مثلاً ’’سینے میں درد‘‘ لکھیں۔ Master_DB کے Diseas فیلڈ سے ملتے نام نیچے آئیں گے؛ منتخب نام آپ کی علامات میں شامل ہو جائے گا۔</p><input class="search" id="globalDiseaseSearch" value="${esc(globalDiseaseQuery)}" placeholder="اپنی شکایت یا بیماری لکھیں..." oninput="searchAllDiseases(this.value)" autocomplete="off"><div id="globalDiseaseResults"></div><div id="globalSelectedDiseases" class="added"></div></div><div class="notice">یا نیچے اس حصے کی پہلے سے موجود فہرست میں سے براہِ راست انتخاب کریں۔</div><input class="search" id="tagSearch" placeholder="صرف اس حصے کی فہرست میں تلاش کریں..." oninput="filterTags(this.value)"><div id="categoryList">${cards}</div><div class="category"><h3>اپنی علامات اپنے الفاظ میں لکھیں</h3><p>ایک وقت میں ایک علامت لکھ کر شامل کریں۔ آپ ایک سے زیادہ علامات درج کر سکتے ہیں۔</p><div class="custom"><input id="customInput" placeholder="مثلاً سر میں دائیں طرف درد ہوتا ہے"><button class="add" onclick="addCustom()">شامل کریں +</button></div><div class="added">${customSymptoms[ix].map((v,i)=>`<span class="added-item">${esc(v)} <button class="remove" aria-label="حذف کریں" onclick="removeCustom(${ix},${i})">×</button></span>`).join('')}</div></div><div class="notice">آپ یہ حصہ خالی چھوڑ کر بھی آگے جا سکتے ہیں۔ تمام چھ حصوں میں مجموعی طور پر زیادہ سے زیادہ 19 بیماریاں منتخب کی جا سکتی ہیں۔</div>${nav()}`;
+  if(globalDiseaseQuery){searchAllDiseases(globalDiseaseQuery);}
  }else{
   const allCustom=customSymptoms.flat();
   content.innerHTML=`<div class="eyebrow">REVIEW</div><h2 class="step-title">آپ کی درج کردہ معلومات کا جائزہ</h2><p class="hint">جمع کرنے سے پہلے اپنی معلومات اور علامات دیکھ لیں۔</p><div class="review-row"><strong>نام:</strong> ${esc(patientInfo.name)}</div><div class="review-row"><strong>عمر:</strong> ${esc(patientInfo.age)}</div><div class="review-row"><strong>جنس:</strong> ${esc(gender||'')}</div><div class="review-row"><strong>موبائل:</strong> ${esc(patientInfo.mobile)}</div><div class="review-row"><strong>وزن:</strong> ${esc(patientInfo.weight||'درج نہیں کیا گیا')}</div><div class="review-row"><strong>منتخب بیماریاں (${selectedPairs.size}):</strong><br>${selectedPairs.size?[...selectedPairs.values()].map(x=>esc(x.disease+' ('+x.part+')')).join('، '):'<span class="empty">کوئی بیماری منتخب نہیں کی گئی۔</span>'}</div><div class="review-row"><strong>اپنی لکھی ہوئی علامات:</strong><br>${allCustom.length?allCustom.map(esc).join('، '):'<span class="empty">کوئی اضافی علامت درج نہیں کی گئی۔</span>'}</div><div class="notice">منتخب بیماریوں اور اپنی لکھی ہوئی علامات کا Master_DB سے تقابل ہوگا۔ نتیجے میں مریض کو صرف پہلی رینکنگ والی ریمیڈی دکھائی جائے گی۔</div><div id="submitArea"><button class="btn primary" style="width:100%" onclick="submitForm()">${LIVE_SUBMISSION_ENABLED?'معلومات محفوظ کریں اور نتیجہ دیکھیں':'ٹیسٹ نتیجہ دیکھیں'}</button></div><div id="resultBox" class="result"></div><div class="small-note">${LIVE_SUBMISSION_ENABLED?'معلومات محفوظ کرنے کا عمل فعال ہے۔':'ٹیسٹ موڈ: معلومات Google Sheet میں محفوظ نہیں ہوں گی۔'}</div><div class="nav"><button class="btn secondary" onclick="go(-1)">واپس جا کر درست کریں</button></div>`;
@@ -118,6 +119,39 @@ function validateBasic(){const v=getBasicValues();if(!v.name||!v.age||!v.mobile|
 function go(d){if(step===0)getBasicValues();if(d===1&&step===0&&!validateBasic())return;step=Math.max(0,Math.min(7,step+d));render();window.scrollTo({top:0,behavior:'smooth'});}
 function toggleDisease(btn){const d=btn.dataset.disease,p=btn.dataset.part,key=p+'¦'+d;if(selectedPairs.has(key)){selectedPairs.delete(key);if(![...selectedPairs.values()].some(x=>x.disease===d))selectedDiseases.delete(d);btn.classList.remove('on');}else{if(selectedPairs.size>=19){alert('زیادہ سے زیادہ 19 بیماریاں منتخب کی جا سکتی ہیں۔');return;}selectedPairs.set(key,{part:p,disease:d});selectedDiseases.add(d);btn.classList.add('on');}}
 function filterTags(value){const q=value.trim().toLocaleLowerCase();document.querySelectorAll('.tag').forEach(b=>b.style.display=b.textContent.toLocaleLowerCase().includes(q)?'':'none');}
+function searchAllDiseases(value){
+ globalDiseaseQuery=value;
+ const box=$('globalDiseaseResults');if(!box)return;
+ const q=normalizeText(value);
+ if(!q){box.innerHTML='';return;}
+ const found=new Map();
+ for(const row of masterData){
+  const disease=String(row.Diseas||'').trim(),part=String(row.Parts||'').trim();
+  if(!disease||!part||!normalizeText(disease).includes(q))continue;
+  const key=part+'¦'+disease;if(!found.has(key))found.set(key,{part,disease});
+  if(found.size>=30)break;
+ }
+ const results=[...found.values()];
+ box.innerHTML=results.length?'<div class="taglist">'+results.map(x=>'<button type="button" class="tag '+(isPairSelected(x.part,x.disease)?'on':'')+'" onclick="addGlobalDisease('+JSON.stringify(x.part)+','+JSON.stringify(x.disease)+')">'+esc(x.disease)+' <small>('+esc(x.part)+')</small></button>').join('')+'</div>':'<p class="empty">اس عبارت سے Diseas فیلڈ میں کوئی نام نہیں ملا۔</p>';
+ const selected=$('globalSelectedDiseases');
+ if(selected)selected.innerHTML=[...selectedPairs.entries()].map(([key,x])=>'<span class="added-item">'+esc(x.disease)+' ('+esc(x.part)+') <button class="remove" aria-label="حذف کریں" onclick="removeGlobalDisease('+JSON.stringify(key)+')">×</button></span>').join('');
+}
+function addGlobalDisease(part,disease){
+ const key=part+'¦'+disease;
+ if(!selectedPairs.has(key)){
+  if(selectedPairs.size>=19){alert('زیادہ سے زیادہ 19 بیماریاں منتخب کی جا سکتی ہیں۔');return;}
+  selectedPairs.set(key,{part,disease});selectedDiseases.add(disease);
+ }
+ render();
+ const input=$('globalDiseaseSearch');if(input){input.value=globalDiseaseQuery;searchAllDiseases(globalDiseaseQuery);}
+}
+function removeGlobalDisease(key){
+ selectedPairs.delete(key);
+ const disease=key.split('¦').slice(1).join('¦');
+ if(![...selectedPairs.values()].some(x=>x.disease===disease))selectedDiseases.delete(disease);
+ render();
+ const input=$('globalDiseaseSearch');if(input){input.value=globalDiseaseQuery;searchAllDiseases(globalDiseaseQuery);}
+}
 function addCustom(){const el=$('customInput'),v=el.value.trim();if(!v)return;const arr=customSymptoms[step-1];if(!arr.includes(v))arr.push(v);render();}
 function removeCustom(groupIndex,itemIndex){customSymptoms[groupIndex].splice(itemIndex,1);render();}
 function normalizeText(s){return String(s||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[أإآ]/g,'ا').replace(/[،؛؟!.,:;()\[\]{}"'`~_\-\/\\]/g,' ').replace(/\s+/g,' ').trim().toLowerCase();}
