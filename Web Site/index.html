@@ -127,7 +127,7 @@ function searchAllDiseases(value){
  const found=new Map();
  for(const row of masterData){
   const disease=String(row.Diseas||'').trim(),part=String(row.Parts||'').trim();
-  if(!disease||!part||!normalizeText(disease).includes(q))continue;
+  if(!disease||!part||!textMatches(q,disease))continue;
   const key=part+'¦'+disease;if(!found.has(key))found.set(key,{part,disease});
   if(found.size>=30)break;
  }
