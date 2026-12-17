@@ -132,9 +132,9 @@ function searchAllDiseases(value){
   if(found.size>=30)break;
  }
  const results=[...found.values()];
- box.innerHTML=results.length?'<div class="taglist">'+results.map(x=>'<button type="button" class="tag '+(isPairSelected(x.part,x.disease)?'on':'')+'" onclick="addGlobalDisease('+JSON.stringify(x.part)+','+JSON.stringify(x.disease)+')">'+esc(x.disease)+' <small>('+esc(x.part)+')</small></button>').join('')+'</div>':'<p class="empty">اس عبارت سے Diseas فیلڈ میں کوئی نام نہیں ملا۔</p>';
+ box.innerHTML=results.length?'<div class="taglist">'+results.map(x=>'<button type="button" class="tag '+(isPairSelected(x.part,x.disease)?'on':'')+'" onclick="addGlobalDisease(decodeURIComponent(\''+encodeURIComponent(x.part)+'\'),decodeURIComponent(\''+encodeURIComponent(x.disease)+'\'))">'+esc(x.disease)+' <small>('+esc(x.part)+')</small></button>').join('')+'</div>':'<p class="empty">اس عبارت سے Diseas فیلڈ میں کوئی نام نہیں ملا۔</p>';
  const selected=$('globalSelectedDiseases');
- if(selected)selected.innerHTML=[...selectedPairs.entries()].map(([key,x])=>'<span class="added-item">'+esc(x.disease)+' ('+esc(x.part)+') <button class="remove" aria-label="حذف کریں" onclick="removeGlobalDisease('+JSON.stringify(key)+')">×</button></span>').join('');
+ if(selected)selected.innerHTML=[...selectedPairs.entries()].map(([key,x])=>'<span class="added-item">'+esc(x.disease)+' ('+esc(x.part)+') <button class="remove" aria-label="حذف کریں" onclick="removeGlobalDisease(decodeURIComponent(\''+encodeURIComponent(key)+'\'))">×</button></span>').join('');
 }
 function addGlobalDisease(part,disease){
  const key=part+'¦'+disease;
